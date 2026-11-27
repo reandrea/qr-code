@@ -1,0 +1,496 @@
+@import "tailwindcss";
+
+/* =================================================================
+   ETICHETTA DA STAMPA
+   Il QR è un'etichetta adesiva fustellata, appoggiata sul suo foglio
+   di supporto (liner). L'etichetta è l'unico elemento con carattere:
+   bordo nero, ombra piena sfalsata, linea di taglio tratteggiata.
+   Tutto il resto resta sobrio.
+   Contrasti verificati WCAG AA.
+   ================================================================= */
+@theme {
+    --color-liner: #E8E3D5;      /* foglio di supporto: sfondo pagina */
+    --color-stock: #FFFDF6;      /* carta dell'etichetta, campi */
+    --color-ink: #000000;        /* testo e bordi (16:1 sul liner) */
+    --color-ink-soft: #57503F;   /* testo secondario (6.4:1 sul liner, 7.9:1 sullo stock) */
+    --color-signal: #FF5A1F;     /* arancio segnaletica: solo azione principale, sempre con testo nero (7:1) */
+    --color-signal-dark: #E64A12;
+    --color-danger: #B42318;     /* errori (6.3:1 sullo stock) */
+    --color-warn-bg: #FFE9A8;    /* avvisi: testo nero 17:1 */
+
+    --font-display: 'Bricolage Grotesque', 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+    --font-sans: 'Bricolage Grotesque', 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', 'Consolas', monospace;
+}
+
+@font-face {
+    font-family: 'Bricolage Grotesque';
+    src: url('../font/BricolageGrotesque.woff2') format('woff2');
+    font-weight: 200 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'JetBrains Mono';
+    src: url('../font/JetBrainsMono.woff2') format('woff2');
+    font-weight: 100 800;
+    font-style: normal;
+    font-display: swap;
+}
+
+@layer base {
+    html {
+        font-family: var(--font-sans);
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        background-color: var(--color-liner);
+        color: var(--color-ink);
+        line-height: 1.5;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-ink);
+        outline-offset: 3px;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    /* ---- Griglia: su mobile testo → etichetta → impostazioni ---- */
+    .layout {
+        display: grid;
+        gap: 2.5rem;
+    }
+
+    @media (min-width: 64rem) {
+        .layout {
+            grid-template-columns: minmax(0, 1fr) 23rem;
+            column-gap: 4rem;
+            row-gap: 2.5rem;
+            align-items: start;
+        }
+
+        .area-input { grid-column: 1; grid-row: 1; }
+        .area-settings { grid-column: 1; grid-row: 2; }
+        .area-preview {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+            position: sticky;
+            top: 1.5rem;
+        }
+    }
+
+    .field-title {
+        font-family: var(--font-display);
+        font-size: 1.25rem;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+
+    .hint {
+        margin-top: 0.5rem;
+        font-size: 0.9375rem;
+        color: var(--color-ink-soft);
+        max-width: 34rem;
+    }
+
+    .setting + .setting {
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 2px dashed rgba(0, 0, 0, 0.28);
+    }
+
+    /* ---- Campo di testo ---- */
+    .textbox {
+        display: block;
+        width: 100%;
+        min-height: 7.5rem;
+        resize: vertical;
+        background: var(--color-stock);
+        border: 2px solid var(--color-ink);
+        border-radius: 6px;
+        padding: 0.875rem 1rem;
+        font: inherit;
+        font-size: 1.125rem;
+        overflow-wrap: anywhere;
+    }
+
+    .textbox::placeholder {
+        color: var(--color-ink-soft);
+        opacity: 1;
+    }
+
+    .textbox:focus-visible {
+        outline-offset: 2px;
+    }
+
+    .textbox[aria-invalid="true"] {
+        border-color: var(--color-danger);
+    }
+
+    /* ---- Avvisi ---- */
+    .notice {
+        border: 2px solid var(--color-ink);
+        border-radius: 6px;
+        padding: 0.75rem 1rem;
+        font-weight: 600;
+    }
+
+    .notice.is-danger {
+        background: var(--color-stock);
+        border-color: var(--color-danger);
+        color: var(--color-danger);
+    }
+
+    .notice.is-warning {
+        background: var(--color-warn-bg);
+    }
+
+    .text-link {
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        min-height: 2.75rem;
+        padding: 0 0.25rem;
+        cursor: pointer;
+    }
+
+    .text-link:hover {
+        text-decoration-thickness: 2px;
+    }
+
+    .footer-link {
+        font-weight: 700;
+        color: var(--color-ink);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    /* ---- Pulsanti a scelta singola ---- */
+    .segmented {
+        display: grid;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+        border: 2px solid var(--color-ink);
+        border-radius: 6px;
+        background: var(--color-stock);
+        max-width: 26rem;
+        overflow: hidden;
+    }
+
+    .segmented button {
+        min-height: 2.75rem;
+        font-family: var(--font-mono);
+        font-weight: 700;
+        cursor: pointer;
+        transition: background-color 0.15s, color 0.15s;
+    }
+
+    .segmented button + button {
+        border-left: 2px solid var(--color-ink);
+    }
+
+    .segmented button:hover {
+        background: var(--color-liner);
+    }
+
+    .segmented button[aria-pressed="true"] {
+        background: var(--color-ink);
+        color: var(--color-stock);
+    }
+
+    .segmented button:focus-visible {
+        outline-offset: -6px;
+        outline-color: var(--color-signal);
+    }
+
+    /* ---- Colori ---- */
+    .swatch {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 3.5rem;
+        padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+        background: var(--color-stock);
+        border: 2px solid var(--color-ink);
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .swatch input {
+        flex: none;
+        width: 2.5rem;
+        height: 2.5rem;
+        padding: 0;
+        border: 2px solid var(--color-ink);
+        border-radius: 4px;
+        background: none;
+        cursor: pointer;
+    }
+
+    .swatch input::-webkit-color-swatch-wrapper { padding: 0; }
+    .swatch input::-webkit-color-swatch { border: 0; border-radius: 1px; }
+    .swatch input::-moz-color-swatch { border: 0; border-radius: 1px; }
+
+    .swatch:focus-within {
+        outline: 3px solid var(--color-ink);
+        outline-offset: 3px;
+    }
+
+    .swatch input:focus-visible {
+        outline: none;
+    }
+
+    .swatch-text {
+        min-width: 0;
+    }
+
+    .preset {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding: 0 0.875rem 0 0.625rem;
+        border: 2px solid var(--color-ink);
+        border-radius: 999px;
+        background: var(--color-stock);
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .preset::before {
+        content: "";
+        width: 1.125rem;
+        height: 1.125rem;
+        border-radius: 999px;
+        border: 2px solid var(--color-ink);
+        background: linear-gradient(135deg, var(--fg) 50%, var(--bg) 50%);
+    }
+
+    .preset[aria-pressed="true"] {
+        background: var(--color-ink);
+        color: var(--color-stock);
+    }
+
+    .preset[aria-pressed="true"]::before {
+        border-color: var(--color-stock);
+    }
+
+    /* ---- L'etichetta ---- */
+    .cutline {
+        border: 2px dashed rgba(0, 0, 0, 0.45);
+        border-radius: 22px;
+        padding: 0.625rem;
+    }
+
+    .label {
+        background: var(--color-stock);
+        border: 2px solid var(--color-ink);
+        border-radius: 14px;
+        box-shadow: 6px 6px 0 var(--color-ink);
+        overflow: hidden;
+        margin: 0 6px 6px 0;
+    }
+
+    .label-art {
+        position: relative;
+        aspect-ratio: 1;
+        padding: 1rem;
+        display: grid;
+        place-items: center;
+    }
+
+    .label-art canvas {
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+        border-radius: 4px;
+    }
+
+    .label.is-empty canvas {
+        visibility: hidden;
+    }
+
+    .label-empty {
+        position: absolute;
+        inset: 1rem;
+        display: grid;
+        place-items: center;
+        padding: 2rem;
+        text-align: center;
+        font-weight: 600;
+        color: var(--color-ink-soft);
+        border: 2px dashed rgba(0, 0, 0, 0.28);
+        border-radius: 6px;
+    }
+
+    .label:not(.is-empty) .label-empty {
+        display: none;
+    }
+
+    /* La scheda di stampa: dati reali del codice */
+    .spec {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        border-top: 2px solid var(--color-ink);
+    }
+
+    .spec > div {
+        padding: 0.5rem 0.625rem 0.625rem;
+        min-width: 0;
+    }
+
+    .spec > div + div {
+        border-left: 2px dashed rgba(0, 0, 0, 0.35);
+    }
+
+    .spec dt {
+        font-size: 0.8125rem;
+        color: var(--color-ink-soft);
+    }
+
+    .spec dd {
+        font-family: var(--font-mono);
+        font-weight: 700;
+        font-size: 0.9375rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Una sola animazione: quando il codice compare, l'etichetta esce dalla stampante */
+    .label.is-printing .label-art {
+        animation: print 0.55s steps(14, end) both;
+    }
+
+    @keyframes print {
+        from { clip-path: inset(0 0 100% 0); }
+        to { clip-path: inset(0 0 0 0); }
+    }
+
+    /* ---- Pulsanti ---- */
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 3rem;
+        padding: 0.5rem 1rem;
+        border: 2px solid var(--color-ink);
+        border-radius: 6px;
+        background: var(--color-stock);
+        font-weight: 700;
+        box-shadow: 3px 3px 0 var(--color-ink);
+        cursor: pointer;
+        transition: transform 0.08s, box-shadow 0.08s, background-color 0.15s;
+    }
+
+    .btn:hover:not(:disabled) {
+        background: var(--color-liner);
+    }
+
+    .btn:active:not(:disabled) {
+        transform: translate(3px, 3px);
+        box-shadow: 0 0 0 var(--color-ink);
+    }
+
+    .btn.is-primary {
+        background: var(--color-signal);
+        font-size: 1.0625rem;
+    }
+
+    .btn.is-primary:hover:not(:disabled) {
+        background: var(--color-signal-dark);
+    }
+
+    .btn:disabled {
+        cursor: not-allowed;
+        box-shadow: none;
+        border-style: dashed;
+        color: var(--color-ink-soft);
+        background: transparent;
+    }
+
+    /* ---- Cronologia: un rotolo di mini etichette ---- */
+    .history {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+        gap: 1rem;
+    }
+
+    .history-item {
+        position: relative;
+        background: var(--color-stock);
+        border: 2px solid var(--color-ink);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .history-load {
+        display: block;
+        width: 100%;
+        padding: 0.75rem 0.75rem 0.625rem;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .history-load:hover {
+        background: var(--color-liner);
+    }
+
+    .history-load:focus-visible {
+        outline-offset: -5px;
+    }
+
+    .history-load canvas {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        image-rendering: pixelated;
+        border-radius: 3px;
+    }
+
+    .history-text {
+        display: block;
+        margin-top: 0.5rem;
+        padding-right: 2.25rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .history-delete {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        color: var(--color-ink-soft);
+        cursor: pointer;
+    }
+
+    .history-delete:hover {
+        color: var(--color-danger);
+    }
+
+    .history-delete:focus-visible {
+        outline-offset: -5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

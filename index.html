@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title data-i18n="docTitle">QR code generator</title>
+	<meta name="description" data-i18n-content="docDescription"
+		content="Make a QR code from a link or text, choose size, colours and error correction, and download it as PNG or SVG. Everything happens in your browser.">
+	<meta name="theme-color" content="#E8E3D5">
+	<link rel="icon" type="image/svg+xml" href="src/img/favicon.svg">
+	<link rel="preload" href="src/font/BricolageGrotesque.woff2" as="font" type="font/woff2" crossorigin>
+	<link rel="preload" href="src/font/JetBrainsMono.woff2" as="font" type="font/woff2" crossorigin>
+	<link href="src/css/output.css" rel="stylesheet">
+</head>
+
+<body class="min-h-dvh">
+	<div class="mx-auto w-full max-w-5xl px-4 pt-10 pb-12 sm:px-6 sm:pt-16">
+		<header class="max-w-2xl">
+			<h1 class="font-display text-[2.5rem] leading-[0.95] font-extrabold tracking-tight sm:text-6xl" data-i18n="title">QR code generator</h1>
+			<p class="mt-4 text-lg text-ink-soft" data-i18n="intro">Type a link or some text and the code updates as you write. Nothing leaves your browser.</p>
+		</header>
+
+		<main class="layout mt-10">
+			<!-- Content -->
+			<section class="area-input" aria-labelledby="contentLabel">
+				<div class="flex items-baseline justify-between gap-4">
+					<label id="contentLabel" for="qrText" class="field-title" data-i18n="contentLabel">Text or link</label>
+					<button type="button" id="clearText" class="text-link" data-i18n="clearText" hidden>Clear</button>
+				</div>
+				<textarea id="qrText" rows="3" class="textbox mt-2" spellcheck="false" autocomplete="off"
+					aria-describedby="byteCount formError" data-i18n-placeholder="placeholder" placeholder="https://example.com"></textarea>
+				<p id="byteCount" class="mt-1.5 font-mono text-sm text-ink-soft"></p>
+				<p id="formError" class="notice is-danger mt-3" role="alert" hidden></p>
+			</section>
+
+			<!-- Preview -->
+			<section class="area-preview" aria-labelledby="previewTitle">
+				<h2 id="previewTitle" class="sr-only" data-i18n="previewTitle">Preview</h2>
+				<div class="cutline">
+					<figure id="label" class="label is-empty">
+						<div class="label-art">
+							<canvas id="qrCanvas" width="256" height="256" role="img" data-i18n-aria-label="canvasLabel" aria-label="QR code preview"></canvas>
+							<p id="emptyArt" class="label-empty" data-i18n="emptyPreview">Your QR code will appear here.</p>
+						</div>
+						<dl class="spec">
+							<div><dt data-i18n="specVersion">Version</dt><dd id="specVersion">–</dd></div>
+							<div><dt data-i18n="specModules">Modules</dt><dd id="specModules">–</dd></div>
+							<div><dt data-i18n="specLevel">Level</dt><dd id="specLevel">–</dd></div>
+							<div><dt data-i18n="specPixels">Pixels</dt><dd id="specPixels">–</dd></div>
+						</dl>
+					</figure>
+				</div>
+
+				<p id="colorWarning" class="notice is-warning mt-5" role="status" hidden></p>
+
+				<div class="mt-5 grid grid-cols-2 gap-3">
+					<button type="button" id="downloadPng" class="btn is-primary col-span-2" disabled data-i18n="downloadPng">Download PNG</button>
+					<button type="button" id="downloadSvg" class="btn" disabled data-i18n="downloadSvg">Download SVG</button>
+					<button type="button" id="copyImage" class="btn" disabled hidden data-i18n="copyImage">Copy image</button>
+				</div>
+				<p id="actionStatus" class="mt-2 min-h-6 text-sm font-semibold text-ink-soft" role="status"></p>
+			</section>
+
+			<!-- Settings -->
+			<section class="area-settings" aria-labelledby="settingsTitle">
+				<h2 id="settingsTitle" class="sr-only" data-i18n="settingsTitle">Settings</h2>
+
+				<div class="setting">
+					<p id="sizeLabel" class="field-title" data-i18n="sizeLabel">Image size</p>
+					<div class="segmented mt-2" role="group" aria-labelledby="sizeLabel" id="sizeGroup">
+						<button type="button" data-size="256">256</button>
+						<button type="button" data-size="512">512</button>
+						<button type="button" data-size="1024">1024</button>
+						<button type="button" data-size="2048">2048</button>
+					</div>
+					<p class="hint" data-i18n="sizeHint">Pixels per side of the PNG. The SVG scales to any size.</p>
+				</div>
+
+				<div class="setting">
+					<p id="eclLabel" class="field-title" data-i18n="eclLabel">Error correction</p>
+					<div class="segmented mt-2" role="group" aria-labelledby="eclLabel" aria-describedby="eclHint" id="eclGroup">
+						<button type="button" data-ecl="L">L</button>
+						<button type="button" data-ecl="M">M</button>
+						<button type="button" data-ecl="Q">Q</button>
+						<button type="button" data-ecl="H">H</button>
+					</div>
+					<p id="eclHint" class="hint" aria-live="polite"></p>
+				</div>
+
+				<div class="setting">
+					<p class="field-title" data-i18n="colorsLabel">Colours</p>
+					<div class="mt-2 grid grid-cols-2 gap-3">
+						<label class="swatch">
+							<input type="color" id="fgColor" value="#000000">
+							<span class="swatch-text">
+								<span class="block text-sm font-semibold" data-i18n="fgLabel">Code</span>
+								<span id="fgHex" class="block font-mono text-sm text-ink-soft">#000000</span>
+							</span>
+						</label>
+						<label class="swatch">
+							<input type="color" id="bgColor" value="#ffffff">
+							<span class="swatch-text">
+								<span class="block text-sm font-semibold" data-i18n="bgLabel">Background</span>
+								<span id="bgHex" class="block font-mono text-sm text-ink-soft">#FFFFFF</span>
+							</span>
+						</label>
+					</div>
+					<div class="mt-3 flex flex-wrap gap-2" role="group" data-i18n-aria-label="presetsLabel" aria-label="Ready-made colours" id="presetGroup">
+						<button type="button" class="preset" data-fg="#000000" data-bg="#ffffff" data-i18n="presetBlack">Black</button>
+						<button type="button" class="preset" data-fg="#1E3A8A" data-bg="#ffffff" data-i18n="presetBlue">Blue ink</button>
+						<button type="button" class="preset" data-fg="#14532D" data-bg="#F0FDF4" data-i18n="presetGreen">Forest</button>
+						<button type="button" class="preset" data-fg="#7A1E10" data-bg="#FFF7ED" data-i18n="presetRed">Brick</button>
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<!-- History -->
+		<section class="mt-14" aria-labelledby="historyTitle">
+			<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+				<h2 id="historyTitle" class="font-display text-2xl font-extrabold" data-i18n="historyTitle">Recent codes</h2>
+				<button type="button" id="clearHistory" class="text-link" data-i18n="clearHistory" hidden>Clear history</button>
+			</div>
+			<p id="storageWarning" class="notice is-warning mt-3" role="status" hidden></p>
+			<ul id="historyList" class="history mt-4" data-i18n-aria-label="historyTitle" aria-label="Recent codes"></ul>
+			<p id="historyEmpty" class="mt-3 text-ink-soft" data-i18n="historyEmpty">The codes you download or copy are kept here, only in this browser.</p>
+		</section>
+
+		<footer class="mt-16 space-y-1 border-t-2 border-ink pt-5 text-sm text-ink-soft">
+			<p data-i18n="privacy">The QR code is made in your browser: what you type is never sent anywhere.</p>
+			<p>
+				<span data-i18n="builtBy">Built by</span>
+				<a href="https://andrearecce.it/" target="_blank" rel="me noopener noreferrer" class="footer-link">Andrea Recce</a>.
+				<a href="https://github.com/reandrea/qr-code" target="_blank" rel="noopener noreferrer" class="footer-link" data-i18n="source">Source code</a>.
+			</p>
+		</footer>
+	</div>
+
+	<script src="src/js/qrcode.js" defer></script>
+	<script src="src/js/app.js" defer></script>
+</body>
+
+</html>
